@@ -10,13 +10,37 @@ export default function Onboarding({ onComplete }) {
   const [confirmPin, setConfirmPin] = useState(['', '', '', '']);
   const [pinError, setPinError] = useState('');
   const [fadeClass, setFadeClass] = useState('onboarding-enter');
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isIOS, setIsIOS] = useState(false);
+  const [showIOSHelp, setShowIOSHelp] = useState(false);
   const pinRefs = [useRef(), useRef(), useRef(), useRef()];
   const confirmPinRefs = [useRef(), useRef(), useRef(), useRef()];
 
   useEffect(() => {
-    const timer = setTimeout(() => setStage('name'), 2500);
-    return () => clearTimeout(timer);
+    const isIosDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    setIsIOS(isIosDevice);
+
+    const handler = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
+
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+  const handleInstallClick = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+    } else if (isIOS) {
+      setShowIOSHelp(true);
+    }
+  };
 
   const transition = (nextStage) => {
     setFadeClass('onboarding-exit');
@@ -155,14 +179,49 @@ export default function Onboarding({ onComplete }) {
             }}>
               Xush kelibsiz!
             </h1>
-            <p style={{ color: '#94A3B8', fontSize: '1rem', lineHeight: 1.6 }}>
+            <p style={{ color: '#94A3B8', fontSize: '1rem', lineHeight: 1.6, marginBottom: '32px' }}>
               Web-Balans ilovasiga
             </p>
-            <div style={{ marginTop: '32px' }}>
-              <div className="loading-dots">
-                <span></span><span></span><span></span>
+
+            {!isStandalone && (deferredPrompt || isIOS) && !showIOSHelp && (
+              <button
+                onClick={handleInstallClick}
+                style={{
+                  width: '100%', padding: '14px', borderRadius: '14px',
+                  backgroundColor: '#10B981', color: 'white', border: 'none',
+                  fontSize: '1rem', fontWeight: 600, cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                  marginBottom: '12px', boxShadow: '0 4px 16px rgba(16,185,129,0.3)',
+                  transition: 'transform 0.2s'
+                }}
+              >
+                📲 Telefon ekraniga o'rnatish
+              </button>
+            )}
+
+            {showIOSHelp && (
+              <div style={{
+                backgroundColor: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.2)',
+                borderRadius: '12px', padding: '16px', marginBottom: '16px', textAlign: 'left',
+                fontSize: '0.9rem', color: '#E2E8F0'
+              }}>
+                <strong>IPhone'ga o'rnatish uchun:</strong><br/><br/>
+                1. Brauzer pastidagi <strong>Ulashish (Share)</strong> tugmasini bosing.<br/>
+                2. Ro'yxatdan <strong>Ekranga qo'shish (Add to Home Screen)</strong> tugmasini tanlang.
               </div>
-            </div>
+            )}
+
+            <button
+              onClick={() => transition('name')}
+              style={{
+                width: '100%', padding: '14px', borderRadius: '14px',
+                backgroundColor: 'rgba(255,255,255,0.05)', color: 'white', border: '1px solid rgba(255,255,255,0.1)',
+                fontSize: '1rem', fontWeight: 600, cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
+              }}
+            >
+              Davom etish <ArrowRight size={18} />
+            </button>
           </div>
         )}
 

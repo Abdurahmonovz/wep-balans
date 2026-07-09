@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { WifiOff } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import Stats from './components/Stats';
 import TransactionModal from './components/TransactionModal';
@@ -13,6 +14,7 @@ function App() {
   const [isLocked, setIsLocked] = useState(true);
   const [appReady, setAppReady] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   const [transactions, setTransactions] = useState(() => {
     const saved = localStorage.getItem('xarajatlar_data');
@@ -25,8 +27,14 @@ function App() {
   const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
 
-  // Check if user exists on mount
+  // Check if user exists on mount and handle online status
   useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
     const savedUser = localStorage.getItem('xarajatlar_user');
     if (savedUser) {
       setUser(JSON.parse(savedUser));
@@ -36,6 +44,11 @@ function App() {
       setShowOnboarding(true);
       setIsLocked(false);
     }
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
 
   useEffect(() => {
@@ -102,6 +115,28 @@ function App() {
 
   return (
     <>
+      {!isOnline && (
+        <div style={{
+          position: 'fixed', inset: 0, backgroundColor: 'rgba(11, 15, 25, 0.95)', backdropFilter: 'blur(10px)',
+          WebkitBackdropFilter: 'blur(10px)', zIndex: 99999, display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center'
+        }}>
+          <div style={{
+            width: '80px', height: '80px', borderRadius: '50%', backgroundColor: 'rgba(239,68,68,0.1)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px',
+            boxShadow: '0 0 30px rgba(239,68,68,0.2)', animation: 'pulse-glow 2s infinite'
+          }}>
+            <WifiOff size={40} color="#EF4444" />
+          </div>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'white', marginBottom: '12px' }}>
+            Internet aloqasi yo'q!
+          </h2>
+          <p style={{ color: '#94A3B8', fontSize: '1rem', lineHeight: 1.5, maxWidth: '300px' }}>
+            Iltimos, ilovadan foydalanishni davom ettirish uchun internetni yoqing. Aloqa tiklanishi bilan oyna avtomat yopiladi.
+          </p>
+        </div>
+      )}
+
       <div className={`container ${appReady ? 'app-enter' : ''}`}>
         {/* Header with Profile */}
       <div style={{
